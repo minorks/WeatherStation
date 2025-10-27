@@ -1,8 +1,3 @@
-library(httr)
-library(jsonlite)
-library(tibble)
-library(lubridate)
-
 getNewData <- function(file,enddate=NULL) {
   API_KEY <- "cf0065f5f0d74f068d530f65e7021ca79357ed7fd2c345da83015a58749194eb"
   APP_KEY <- "ecd3b59ad99a45fda620187838e12d53dc8f04abd79f48d49873570d312c54db"
@@ -45,8 +40,9 @@ getNewData <- function(file,enddate=NULL) {
              Last_Rain = lubridate::as_datetime(Last_Rain)) %>%
       #write_csv(file,append=TRUE)
       readr::write_csv(file)
+      print(paste(lubridate::now(),"Success:",httr::status_code(data)))
   } else {
-    print(paste("Error:", status_code(data)))
+    print(paste(lubridate::now(),"Error:", httr:status_code(data)))
   }
 
 }
