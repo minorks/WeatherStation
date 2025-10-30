@@ -1,15 +1,21 @@
-getNewData <- function(file,enddate=NULL) {
+import::from(magrittr,"%>%")
+
+getNewData <- function(file,enddate=NA,fromCron=TRUE) {
   API_KEY <- "cf0065f5f0d74f068d530f65e7021ca79357ed7fd2c345da83015a58749194eb"
   APP_KEY <- "ecd3b59ad99a45fda620187838e12d53dc8f04abd79f48d49873570d312c54db"
   api_url <- paste0("https://api.ambientweather.net/v1/devices/B4:E6:2D:42:91:D6",
                     "?apiKey=",API_KEY,"&applicationKey=",APP_KEY)
+  
+  if (!is.na(enddate)) {
+    api_url <- paste0(api_url,"&endDate=",enddate)
+  }
 
   data <- httr::GET(url=api_url)
   
   # Check the status of the response
   if (httr::status_code(data) == 200) {
     # Parse the JSON content
-    weather_data <- tibble::as_tibble(jsonlite::fromJSON(content(data, "text"))) %>%
+    weather_data <- tibble::as_tibble(jsonlite::fromJSON(httr::content(data, "text"))) %>%
       dplyr::rename(c(Datestamp = dateutc,
                Indoor_Temp_F = tempinf,
                Indoor_Humidity = humidityin,
@@ -38,11 +44,14 @@ getNewData <- function(file,enddate=NULL) {
       dplyr::select(-batt_co2) %>%
       dplyr::mutate(Date = lubridate::as_datetime(Date), 
              Last_Rain = lubridate::as_datetime(Last_Rain)) %>%
-      #write_csv(file,append=TRUE)
-      readr::write_csv(file)
-      print(paste(lubridate::now(),"Success:",httr::status_code(data)))
+      readr::write_csv(file,append=TRUE)
+      if (fromCron) {
+        print(paste(lubridate::now(),"Success:",httr::status_code(data)))
+      }
   } else {
-    print(paste(lubridate::now(),"Error:", httr:status_code(data)))
+    if (fromCron) {
+      print(paste(lubridate::now(),"Error:", httr::status_code(data)))
+    }
   }
 
 }
